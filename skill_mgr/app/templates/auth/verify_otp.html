@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card" style="max-width: 400px; margin: 2rem auto;">
+    <h2 style="text-align: center; color: var(--primary);">Verify OTP</h2>
+    <p style="font-size: 0.9rem; text-align: center; margin-bottom: 2rem; color: var(--dark);">
+        We have emailed a 6-digit one-time password to <br><strong>{{ email }}</strong>.<br><br>
+        <em>If running locally without SMTP config, check the application console logs for the OTP.</em>
+    </p>
+    <form method="POST" action="">
+        <div class="form-group">
+            <label for="otp">Enter OTP</label>
+            <input type="text" id="otp" name="otp" class="form-control" maxlength="6" pattern="\d{6}" required placeholder="000000" style="text-align: center; font-size: 1.5rem; letter-spacing: 0.5em;">
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">Verify and Login</button>
+    </form>
+</div>
+{% endblock %}

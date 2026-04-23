@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Panel - SkillMgr{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div style="margin-bottom: 2.5rem;">
+        <h1>Admin Control Panel</h1>
+        <p style="color: var(--text-muted)">Manage faculty certifications and oversee institutional skill assets.</p>
+    </div>
+
+    <!-- Analytics Overview -->
+    <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 2rem; margin-bottom: 2.5rem;">
+        <div class="dashboard-grid">
+            <div class="card stat-card glass-card">
+                <div class="stat-label">Total Faculty</div>
+                <div class="stat-value" style="color: var(--primary)">{{ faculty_members|length }}</div>
+            </div>
+            <div class="card stat-card glass-card">
+                <div class="stat-label">Pending Approvals</div>
+                <div class="stat-value" style="color: #f59e0b">
+                    {{ all_certs|selectattr('status', 'equalto', 'Pending')|list|length }}
+                </div>
+            </div>
+            <div class="card stat-card glass-card">
+                <div class="stat-label">Total Certificates</div>
+                <div class="stat-value" style="color: var(--secondary)">{{ all_certs|length }}</div>
+            </div>
+        </div>
+        <div class="card glass-card" style="padding: 1.5rem;">
+            <h4 style="margin-bottom: 1rem; font-size: 0.9rem; text-transform: uppercase; color: var(--text-muted);">
+                Status Distribution</h4>
+            <canvas id="statusChart" height="200"></canvas>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <section class="card">
+        <h3>Filter & Search</h3>
+        <form method="GET" action="{{ url_for('admin.dashboard') }}" class="filter-bar">
+            <div class="form-group">
+                <label>Department</label>
+                <select name="department" class="form-control">
+                    <option value="">All Departments</option>
+                    <option value="Computer Science" {{ 'selected' if dept_filter=='Computer Science' }}>Computer
+                        Science</option>
+                    <option value="Information Technology" {{ 'selected' if dept_filter=='Information Technology' }}>
+                        Information Technology</option>
+                    <option value="Electrical Engineering" {{ 'selected' if dept_filter=='Electrical Engineering' }}>
+                        Electrical Engineering</option>
+                    <option value="Mechanical Engineering" {{ 'selected' if dept_filter=='Mechanical Engineering' }}>
+                        Mechanical Engineering</option>
+                    <option value="Civil Engineering" {{ 'selected' if dept_filter=='Civil Engineering' }}>Civil
+                        Engineering</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Approval Status</label>
+                <select name="status" class="form-control">
+                    <option value="">All Statuses</option>
+                    <option value="Pending" {{ 'selected' if status_filter=='Pending' }}>Pending</option>
+                    <option value="Approved" {{ 'selected' if status_filter=='Approved' }}>Approved</option>
+                    <option value="Rejected" {{ 'selected' if status_filter=='Rejected' }}>Rejected</option>
+                </select>
+            </div>
+            <div style="display: flex; gap: 0.5rem;">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-filter"></i> Apply
+                </button>
+                <a href="{{ url_for('admin.dashboard') }}" class="btn btn-ghost">Reset</a>
+            </div>
+        </form>
+    </section>
+
+    <!-- Certification Queue -->
+    <section class="card">
+        <h3>Certification Review Queue</h3>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Faculty Name</th>
+                        <th>Department</th>
+                        <th>Certificate</th>
+                        <th>Upload Info</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if all_certs %}
+                    {% for cert in all_certs %}
+                    <tr>
+                        <td>
+                            <div style="font-weight: 600;">{{ cert.user.name }}</div>
+                            <div style="font-size: 0.75rem; color: var(--text-muted);">{{ cert.user.email }}</div>
+                        </td>
+                        <td>{{ cert.user.department }}</td>
+                        <td>
+                            <a href="{{ url_for('static', filename='uploads/' + cert.file_path) }}" target="_blank"
+                                class="btn btn-ghost" style="padding: 0.3rem 0.6rem; font-size: 0.8rem;">
+                                <i class="fas fa-eye"></i> View
+                            </a>
+                        </td>
+                        <td>
+                            <div style="font-size: 0.8rem;">{{ cert.upload_date.strftime('%Y-%m-%d') }}</div>
+                            <div style="font-size: 0.7rem; color: var(--text-muted);">{{ cert.location }}</div>
+                        </td>
+                        <td>
+                            <span class="status-badge status-{{ cert.status }}">{{ cert.status }}</span>
+                        </td>
+                        <td>
+                            {% if cert.status == 'Pending' %}
+                            <form method="POST" action="{{ url_for('admin.review_certificate', cert_id=cert.id) }}"
+                                style="display: flex; gap: 0.5rem; align-items: center;">
+                                <input type="text" name="remarks" class="form-control" placeholder="Add remarks..."
+                                    style="padding: 0.3rem; font-size: 0.8rem; width: 150px;">
+                                <button type="submit" name="action" value="approve" class="btn btn-primary"
+                                    style="padding: 0.3rem 0.6rem; font-size: 0.8rem; background: #10b981;">
+                                    <i class="fas fa-check"></i>
+                                </button>
+                                <button type="submit" name="action" value="reject" class="btn btn-danger"
+                                    style="padding: 0.3rem 0.6rem; font-size: 0.8rem;">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </form>
+                            {% else %}
+                            <span style="font-size: 0.85rem; color: var(--text-muted);">{{ cert.remarks or 'No remarks'
+                                }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    {% else %}
+                    <tr>
+                        <td colspan="6" style="text-align: center; padding: 3rem; color: var(--text-muted);">No
+                            certificates found matching the criteria.</td>
+                    </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Faculty Management -->
+    <section class="card">
+        <h3>Registered Faculty Members</h3>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Department</th>
+                        <th>Skills</th>
+                        <th>Certs</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for faculty in faculty_members %}
+                    <tr>
+                        <td>{{ faculty.name }}</td>
+                        <td>{{ faculty.email }}</td>
+                        <td>{{ faculty.department }}</td>
+                        <td><span class="status-badge"
+                                style="background: rgba(99, 102, 241, 0.1); color: var(--primary);">{{
+                                faculty.skills|length }}</span></td>
+                        <td><span class="status-badge"
+                                style="background: rgba(16, 185, 129, 0.1); color: var(--secondary);">{{
+                                faculty.certificates|length }}</span></td>
+                        <td>
+                            <form method="POST" action="{{ url_for('admin.delete_faculty', user_id=faculty.id) }}"
+                                onsubmit="return confirm('Are you sure you want to delete this faculty member?');">
+                                <button type="submit" class="btn btn-danger"
+                                    style="padding: 0.3rem 0.6rem; font-size: 0.8rem;">
+                                    <i class="fas fa-trash-alt"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const ctx = document.getElementById('statusChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Approved', 'Pending', 'Rejected'],
+            datasets: [{
+                data: [{{ stats.approved }}, {{ stats.pending }}, {{ stats.rejected }}],
+        backgroundColor: ['#10b981', '#f59e0b', '#ef4444'],
+        borderWidth: 0,
+        hoverOffset: 4
+            }]
+        },
+        options: {
+        responsive: true,
+        plugins: {
+            legend: {
+                position: 'bottom',
+                labels: { color: '#94a3b8', font: { size: 10 } }
+            }
+        },
+        cutout: '70%'
+    }
+    });
+</script>
+{% endblock %}

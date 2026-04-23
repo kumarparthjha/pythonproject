@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}Register - SkillMgr{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <div class="card glass-card">
+        <div class="auth-header">
+            <h1>Create Account</h1>
+            <p>Join our faculty management network</p>
+        </div>
+        
+        <form method="POST" action="{{ url_for('auth.register') }}">
+            <div class="form-group">
+                <label for="name">Full Name</label>
+                <input type="text" name="name" id="name" class="form-control" placeholder="Dr. John Doe" required>
+            </div>
+            <div class="form-group">
+                <label for="email">Email Address</label>
+                <input type="email" name="email" id="email" class="form-control" placeholder="name@college.edu" required>
+            </div>
+            <div class="form-group">
+                <label for="department">Department</label>
+                <select name="department" id="department" class="form-control" required>
+                    <option value="" disabled selected>Select Department</option>
+                    <option value="Computer Science">Computer Science</option>
+                    <option value="Information Technology">Information Technology</option>
+                    <option value="Electrical Engineering">Electrical Engineering</option>
+                    <option value="Mechanical Engineering">Mechanical Engineering</option>
+                    <option value="Civil Engineering">Civil Engineering</option>
+                    <option value="Mathematics">Mathematics</option>
+                    <option value="Physics">Physics</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="role">User Role</label>
+                <select name="role" id="role" class="form-control" required>
+                    <option value="Faculty">Faculty Member</option>
+                    <option value="Admin">System Administrator</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" name="password" id="password" class="form-control" placeholder="••••••••" required>
+            </div>
+            
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">
+                Register <i class="fas fa-user-plus"></i>
+            </button>
+        </form>
+        
+        <div style="margin-top: 1.5rem; text-align: center; font-size: 0.9rem;">
+            <p style="color: var(--text-muted)">Already have an account? 
+                <a href="{{ url_for('auth.login') }}" style="color: var(--primary); text-decoration: none; font-weight: 600;">Log in</a>
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

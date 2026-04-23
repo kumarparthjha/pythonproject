@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+
+{% block title %}Faculty Dashboard - SkillMgr{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+        <div>
+            <h1>Welcome, {{ current_user.name }}</h1>
+            <p style="color: var(--text-muted)">{{ current_user.department }} Department</p>
+        </div>
+        <div style="display: flex; gap: 1rem;">
+            <button class="btn btn-primary" onclick="document.getElementById('upload-modal').style.display='block'">
+                <i class="fas fa-plus"></i> Upload Certificate
+            </button>
+        </div>
+    </div>
+
+    <!-- Stats Overview -->
+    <div class="dashboard-grid" style="margin-bottom: 2.5rem;">
+        <div class="card stat-card glass-card">
+            <div class="stat-label">Total Skills</div>
+            <div class="stat-value" style="color: var(--primary)">{{ skills|length }}</div>
+            <i class="fas fa-lightbulb" style="position: absolute; right: 1.5rem; bottom: 1.5rem; font-size: 2rem; opacity: 0.1;"></i>
+        </div>
+        <div class="card stat-card glass-card">
+            <div class="stat-label">Approved Certificates</div>
+            <div class="stat-value" style="color: var(--secondary)">
+                {{ certificates|selectattr('status', 'equalto', 'Approved')|list|length }}
+            </div>
+            <i class="fas fa-certificate" style="position: absolute; right: 1.5rem; bottom: 1.5rem; font-size: 2rem; opacity: 0.1;"></i>
+        </div>
+        <div class="card stat-card glass-card">
+            <div class="stat-label">Pending Reviews</div>
+            <div class="stat-value" style="color: #f59e0b">
+                {{ certificates|selectattr('status', 'equalto', 'Pending')|list|length }}
+            </div>
+            <i class="fas fa-clock" style="position: absolute; right: 1.5rem; bottom: 1.5rem; font-size: 2rem; opacity: 0.1;"></i>
+        </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 2rem;">
+        <!-- Skills Section -->
+        <section>
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                    <h3>My Skills</h3>
+                    <button class="btn btn-ghost" style="padding: 0.4rem;" onclick="document.getElementById('skill-modal').style.display='block'">
+                        <i class="fas fa-plus"></i>
+                    </button>
+                </div>
+                
+                {% if skills %}
+                    {% for skill in skills %}
+                    <div style="background: rgba(15, 23, 42, 0.4); padding: 1rem; border-radius: 12px; margin-bottom: 1rem; border-left: 4px solid var(--primary);">
+                        <div style="display: flex; justify-content: space-between;">
+                            <h4 style="margin-bottom: 0.25rem;">{{ skill.skill_name }}</h4>
+                            <span class="status-badge" style="background: rgba(99, 102, 241, 0.2); color: var(--primary);">{{ skill.level }}</span>
+                        </div>
+                        <p style="font-size: 0.85rem; color: var(--text-muted);">{{ skill.description }}</p>
+                        <form method="POST" action="{{ url_for('teacher.delete_skill', skill_id=skill.id) }}" style="margin-top: 0.5rem;">
+                            <button type="submit" style="background: none; border: none; color: #ef4444; font-size: 0.75rem; cursor: pointer; padding: 0;">
+                                <i class="fas fa-trash"></i> Remove
+                            </button>
+                        </form>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p style="color: var(--text-muted); font-size: 0.9rem; text-align: center; padding: 2rem 0;">No skills added yet.</p>
+                {% endif %}
+            </div>
+        </section>
+
+        <!-- Certificates Section -->
+        <section>
+            <div class="card">
+                <h3>My Certifications</h3>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Certificate</th>
+                                <th>Upload Date</th>
+                                <th>Location (IP)</th>
+                                <th>Status</th>
+                                <th>Remarks</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if certificates %}
+                                {% for cert in certificates %}
+                                <tr>
+                                    <td>
+                                        <a href="{{ url_for('static', filename='uploads/' + cert.file_path) }}" target="_blank" style="color: var(--primary); text-decoration: none; font-weight: 500;">
+                                            <i class="fas fa-file-pdf"></i> View File
+                                        </a>
+                                    </td>
+                                    <td>{{ cert.upload_date.strftime('%b %d, %Y') }}</td>
+                                    <td>
+                                        <span style="font-size: 0.75rem;">{{ cert.location or 'Unknown' }}</span>
+                                    </td>
+                                    <td>
+                                        <span class="status-badge status-{{ cert.status }}">{{ cert.status }}</span>
+                                    </td>
+                                    <td style="font-size: 0.85rem; color: var(--text-muted);">
+                                        {{ cert.remarks or '-' }}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="5" style="text-align: center; padding: 3rem; color: var(--text-muted);">
+                                        <i class="fas fa-folder-open" style="font-size: 2rem; display: block; margin-bottom: 1rem; opacity: 0.2;"></i>
+                                        No certificates uploaded yet.
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </div>
+</div>
+
+<!-- Upload Modal (Simplified CSS modal) -->
+<div id="upload-modal" style="display:none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); backdrop-filter: blur(4px);">
+    <div class="card" style="max-width: 500px; margin: 10% auto; position: relative;">
+        <span style="position: absolute; right: 1.5rem; top: 1.5rem; cursor: pointer; font-size: 1.5rem;" onclick="document.getElementById('upload-modal').style.display='none'">&times;</span>
+        <h3>Upload New Certificate</h3>
+        <p style="color: var(--text-muted); margin-bottom: 1.5rem;">Securely upload your PDF or Image certificate.</p>
+        
+        <form method="POST" action="{{ url_for('teacher.upload_certificate') }}" enctype="multipart/form-data">
+            <div class="form-group">
+                <label for="certificate_file">Select File (PDF, PNG, JPG)</label>
+                <input type="file" name="certificate_file" id="certificate_file" class="form-control" accept=".pdf,.png,.jpg,.jpeg" required>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width: 100%;">Upload and Submit</button>
+        </form>
+    </div>
+</div>
+
+<!-- Skill Modal -->
+<div id="skill-modal" style="display:none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); backdrop-filter: blur(4px);">
+    <div class="card" style="max-width: 500px; margin: 10% auto; position: relative;">
+        <span style="position: absolute; right: 1.5rem; top: 1.5rem; cursor: pointer; font-size: 1.5rem;" onclick="document.getElementById('skill-modal').style.display='none'">&times;</span>
+        <h3>Add New Skill</h3>
+        
+        <form method="POST" action="{{ url_for('teacher.add_skill') }}">
+            <div class="form-group">
+                <label for="skill_name">Skill Name</label>
+                <input type="text" name="skill_name" id="skill_name" class="form-control" placeholder="e.g. Machine Learning" required>
+            </div>
+            <div class="form-group">
+                <label for="level">Proficiency Level</label>
+                <select name="level" id="level" class="form-control" required>
+                    <option value="Beginner">Beginner</option>
+                    <option value="Intermediate">Intermediate</option>
+                    <option value="Expert">Expert</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="description">Short Description</label>
+                <textarea name="description" id="description" class="form-control" rows="3" placeholder="Briefly describe your experience..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width: 100%;">Add Skill</button>
+        </form>
+    </div>
+</div>
+
+{% endblock %}
